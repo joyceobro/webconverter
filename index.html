@@ -1,1544 +1,647 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#4f46e5">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="Web2MD">
-    <title>Web2MD - 웹페이지 마크다운 & 텍스트 변환기</title>
-    <!-- Dynamic PWA Manifest Link (Populated via JS for Web Share Target) -->
-    <link id="pwaManifestLink" rel="manifest" href="">
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Turndown (HTML to Markdown) & GFM Plugin -->
-    <script src="https://unpkg.com/turndown/dist/turndown.js"></script>
-    <script src="https://unpkg.com/@joplin/turndown-plugin-gfm/dist/turndown-plugin-gfm.js"></script>
-    <!-- Marked (Markdown Preview) -->
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- Google Fonts: Inter & JetBrains Mono & Pretendard -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Pretendard', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#eef2ff',
-                            100: '#e0e7ff',
-                            500: '#6366f1',
-                            600: '#4f46e5',
-                            700: '#4338ca',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-
-    <style>
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: rgba(156, 163, 175, 0.4);
-            border-radius: 9999px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: rgba(156, 163, 175, 0.6);
-        }
-
-        /* Markdown Preview Typography */
-        .markdown-body h1 { font-size: 1.75rem; font-weight: 700; margin-top: 1.25rem; margin-bottom: 0.75rem; border-bottom: 1px solid rgba(156, 163, 175, 0.25); padding-bottom: 0.3rem; }
-        .markdown-body h2 { font-size: 1.4rem; font-weight: 700; margin-top: 1.25rem; margin-bottom: 0.6rem; }
-        .markdown-body h3 { font-size: 1.15rem; font-weight: 600; margin-top: 1rem; margin-bottom: 0.5rem; }
-        .markdown-body p { margin-bottom: 0.85rem; line-height: 1.7; }
-        .markdown-body ul { list-style-type: disc; padding-left: 1.5rem; margin-bottom: 0.85rem; }
-        .markdown-body ol { list-style-type: decimal; padding-left: 1.5rem; margin-bottom: 0.85rem; }
-        .markdown-body li { margin-bottom: 0.25rem; line-height: 1.6; }
-        .markdown-body blockquote { border-left: 4px solid #6366f1; padding-left: 1rem; color: #6b7280; font-style: italic; margin: 1rem 0; background: rgba(99, 102, 241, 0.05); padding-top: 0.5rem; padding-bottom: 0.5rem; border-radius: 0 0.5rem 0.5rem 0; }
-        .dark .markdown-body blockquote { color: #9ca3af; }
-        .markdown-body code { font-family: 'JetBrains Mono', monospace; background: rgba(156, 163, 175, 0.2); padding: 0.15rem 0.35rem; border-radius: 0.25rem; font-size: 0.875em; }
-        .markdown-body pre { background: #1e293b; color: #f8fafc; padding: 1rem; border-radius: 0.5rem; overflow-x: auto; margin: 1rem 0; }
-        .markdown-body pre code { background: transparent; padding: 0; color: inherit; }
-        .markdown-body a { color: #6366f1; text-decoration: underline; }
-        .dark .markdown-body a { color: #818cf8; }
-        .markdown-body table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
-        .markdown-body th, .markdown-body td { border: 1px solid rgba(156, 163, 175, 0.3); padding: 0.5rem 0.75rem; text-align: left; }
-        .markdown-body th { background: rgba(156, 163, 175, 0.1); font-weight: 600; }
-        .markdown-body img { max-width: 100%; border-radius: 0.5rem; margin: 0.75rem 0; }
-        .markdown-body hr { border: 0; border-top: 1px solid rgba(156, 163, 175, 0.3); margin: 1.5rem 0; }
-
-        /* Rich Paste Area Placeholder */
-        [contenteditable]:empty:before {
-            content: attr(data-placeholder);
-            color: #9ca3af;
-            pointer-events: none;
-            display: block;
-        }
-    </style>
-</head>
-<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 selection:bg-indigo-500 selection:text-white">
-
-    <!-- Top Navigation Bar -->
-    <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-3">
-        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-            <!-- Brand -->
-            <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
-                    <i data-lucide="file-code-2" class="w-5 h-5"></i>
-                </div>
-                <div>
-                    <h1 class="font-bold text-lg tracking-tight leading-none flex items-center gap-2">
-                        Web2MD
-                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">Clean Extractor</span>
-                    </h1>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">웹페이지 본문 → 깔끔한 Markdown & TXT 변환</p>
-                </div>
-            </div>
-
-            <!-- Right Controls -->
-            <div class="flex items-center gap-2">
-                <button id="btnShareGuide" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-sm shadow-indigo-500/20">
-                    <i data-lucide="share-2" class="w-4 h-4"></i>
-                    <span>공유 연동 / 북마클릿</span>
-                </button>
-                <button id="btnSample" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 transition shadow-sm">
-                    <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
-                    <span class="hidden md:inline">샘플 불러오기</span>
-                </button>
-                <button id="btnClear" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 text-slate-600 dark:text-slate-300 transition shadow-sm" title="모두 지우기">
-                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                    <span class="hidden md:inline">초기화</span>
-                </button>
-                <div class="h-5 w-px bg-slate-200 dark:bg-slate-700 mx-0.5"></div>
-                <button id="btnTheme" type="button" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition" aria-label="테마 전환">
-                    <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
-                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
-                </button>
-            </div>
-        </div>
-    </header>
-
-    <!-- Shared Content Banner (Shown when opened via Share Target / Bookmarklet / Query Param) -->
-    <div id="sharedBanner" class="hidden bg-indigo-50/90 dark:bg-indigo-950/60 border-b border-indigo-200 dark:border-indigo-800/80 px-4 sm:px-6 py-2">
-        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div class="flex items-center gap-2 text-indigo-800 dark:text-indigo-200 min-w-0">
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-600 text-white font-semibold shrink-0">
-                    <i data-lucide="external-link" class="w-3 h-3"></i> 공유 수신됨
-                </span>
-                <span id="sharedBannerText" class="truncate font-medium">외부 웹페이지에서 전달된 콘텐츠를 변환했습니다.</span>
-            </div>
-            <button id="btnDismissBanner" type="button" class="text-indigo-600 dark:text-indigo-400 hover:underline font-medium shrink-0">닫기</button>
-        </div>
-    </div>
-
-    <!-- Options & Filter Control Bar -->
-    <section class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-2.5">
-        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-4 sm:gap-6">
-                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
-                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> 변환 옵션
-                </span>
-
-                <!-- Toggle 1: Auto Extract Main Content -->
-                <label class="inline-flex items-center gap-2 cursor-pointer select-none group">
-                    <div class="relative">
-                        <input type="checkbox" id="optSmartExtract" class="sr-only peer" checked>
-                        <div class="w-9 h-5 bg-slate-200 dark:bg-slate-700 rounded-full peer peer-checked:bg-indigo-600 transition-colors"></div>
-                        <div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-4 shadow-sm"></div>
-                    </div>
-                    <span class="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-300 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">본문 자동 추출 (메뉴·광고 제거)</span>
-                </label>
-
-                <!-- Toggle 2: Keep Links -->
-                <label class="inline-flex items-center gap-2 cursor-pointer select-none group">
-                    <div class="relative">
-                        <input type="checkbox" id="optKeepLinks" class="sr-only peer" checked>
-                        <div class="w-9 h-5 bg-slate-200 dark:bg-slate-700 rounded-full peer peer-checked:bg-indigo-600 transition-colors"></div>
-                        <div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-4 shadow-sm"></div>
-                    </div>
-                    <span class="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-300 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">링크 유지</span>
-                </label>
-
-                <!-- Toggle 3: Include Images -->
-                <label class="inline-flex items-center gap-2 cursor-pointer select-none group">
-                    <div class="relative">
-                        <input type="checkbox" id="optKeepImages" class="sr-only peer">
-                        <div class="w-9 h-5 bg-slate-200 dark:bg-slate-700 rounded-full peer peer-checked:bg-indigo-600 transition-colors"></div>
-                        <div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-4 shadow-sm"></div>
-                    </div>
-                    <span class="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-300 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">이미지 태그 포함</span>
-                </label>
-
-                <!-- Toggle 4: Include Source Metadata -->
-                <label class="inline-flex items-center gap-2 cursor-pointer select-none group">
-                    <div class="relative">
-                        <input type="checkbox" id="optIncludeMeta" class="sr-only peer" checked>
-                        <div class="w-9 h-5 bg-slate-200 dark:bg-slate-700 rounded-full peer peer-checked:bg-indigo-600 transition-colors"></div>
-                        <div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-4 shadow-sm"></div>
-                    </div>
-                    <span class="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-300 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">공유 제목·출처 표기</span>
-                </label>
-            </div>
-
-            <!-- Detected Title Badge -->
-            <div id="detectedTitleWrapper" class="hidden items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 max-w-xs sm:max-w-md truncate">
-                <i data-lucide="file-text" class="w-3.5 h-3.5 text-indigo-500 shrink-0"></i>
-                <span>문서 제목:</span>
-                <strong id="detectedTitle" class="font-medium text-slate-700 dark:text-slate-200 truncate">제목 없음</strong>
-            </div>
-        </div>
-    </section>
-
-    <!-- Main Split Editor Workspace -->
-    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-2 gap-5">
-        
-        <!-- LEFT PANEL: INPUT -->
-        <div class="flex flex-col bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden min-h-[480px] lg:h-[calc(100vh-185px)]">
-            <!-- Input Tabs Header -->
-            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-3 pt-2.5 bg-slate-50/60 dark:bg-slate-900/60">
-                <div class="flex items-center gap-1" role="tablist">
-                    <button id="tabInputPaste" type="button" role="tab" aria-selected="true" class="input-tab px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-t-lg border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400 bg-white dark:bg-slate-900 transition flex items-center gap-1.5">
-                        <i data-lucide="clipboard-paste" class="w-4 h-4"></i>
-                        <span>HTML / 웹페이지 붙여넣기</span>
-                    </button>
-                    <button id="tabInputUrl" type="button" role="tab" aria-selected="false" class="input-tab px-3.5 py-2 text-xs sm:text-sm font-medium rounded-t-lg border-b-2 border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition flex items-center gap-1.5">
-                        <i data-lucide="globe" class="w-4 h-4"></i>
-                        <span>URL로 가져오기</span>
-                    </button>
-                </div>
-
-                <!-- Paste Mode Sub-switch (Rich Web Paste vs Raw HTML Code) -->
-                <div id="pasteModeSwitch" class="flex items-center bg-slate-200/70 dark:bg-slate-800 p-0.5 rounded-lg mb-1.5">
-                    <button id="subModeRich" type="button" class="px-2.5 py-1 text-[11px] font-semibold rounded-md bg-white dark:bg-slate-700 text-slate-800 dark:text-white shadow-sm transition">
-                        웹 복사 붙여넣기
-                    </button>
-                    <button id="subModeRaw" type="button" class="px-2.5 py-1 text-[11px] font-medium rounded-md text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
-                        HTML 소스코드
-                    </button>
-                </div>
-            </div>
-
-            <!-- PANEL 1A: PASTE INPUT -->
-            <div id="panelInputPaste" class="flex-1 flex flex-col relative overflow-hidden">
-                <!-- Rich Contenteditable Paste Box (captures formatting when user copies from a webpage!) -->
-                <div id="richInputBox" contenteditable="true" data-placeholder="웹페이지에서 드래그(Ctrl+A) 후 복사(Ctrl+C)한 내용을 여기에 바로 붙여넣기(Ctrl+V) 하세요!&#10;&#10;서식, 제목, 표, 링크가 자동으로 감지되어 깔끔한 마크다운으로 변환됩니다.&#10;HTML 소스 코드를 직접 입력하려면 우측 상단의 'HTML 소스코드' 모드를 선택하세요." class="flex-1 w-full p-4 sm:p-5 overflow-y-auto focus:outline-none text-sm leading-relaxed text-slate-700 dark:text-slate-200"></div>
-
-                <!-- Raw HTML Textarea (Hidden by default) -->
-                <textarea id="rawHtmlInput" spellcheck="false" placeholder="<!DOCTYPE html>&#10;<html>&#10;  <body>&#10;    <h1>여기에 HTML 소스코드를 붙여넣으세요...</h1>&#10;  </body>&#10;</html>" class="hidden flex-1 w-full p-4 sm:p-5 bg-transparent resize-none focus:outline-none font-mono text-xs sm:text-sm leading-relaxed text-slate-700 dark:text-slate-200"></textarea>
-
-                <!-- Helper Footer inside Input -->
-                <div class="px-4 py-2 bg-slate-50 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-                    <span id="inputModeHint" class="flex items-center gap-1.5">
-                        <i data-lucide="info" class="w-3.5 h-3.5 text-indigo-500"></i>
-                        브라우저 화면을 그대로 복사해 붙여넣으면 HTML 구조가 자동 보존됩니다.
-                    </span>
-                    <button id="btnPasteClipboard" type="button" class="text-indigo-600 dark:text-indigo-400 hover:underline font-medium flex items-center gap-1">
-                        <i data-lucide="clipboard" class="w-3 h-3"></i> 붙여넣기
-                    </button>
-                </div>
-            </div>
-
-            <!-- PANEL 1B: URL FETCH INPUT -->
-            <div id="panelInputUrl" class="hidden flex-1 flex flex-col p-5 sm:p-6 overflow-y-auto">
-                <div class="max-w-lg w-full mx-auto my-auto space-y-5">
-                    <div class="text-center space-y-1.5">
-                        <div class="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto mb-2">
-                            <i data-lucide="link" class="w-6 h-6"></i>
-                        </div>
-                        <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">웹페이지 URL로 본문 가져오기</h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                            공개 CORS 프록시를 통해 웹페이지의 HTML을 가져온 뒤 불필요한 요소를 제거하고 변환합니다.
-                        </p>
-                    </div>
-
-                    <form id="urlFetchForm" class="space-y-3">
-                        <div>
-                            <label for="urlInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">웹페이지 주소 (URL)</label>
-                            <div class="flex flex-col sm:flex-row gap-2">
-                                <input type="url" id="urlInput" required placeholder="https://example.com/article" class="flex-1 px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition">
-                                <button type="submit" id="btnFetchUrl" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm shadow-indigo-500/20 transition flex items-center justify-center gap-2 shrink-0 disabled:opacity-50">
-                                    <i data-lucide="download-cloud" class="w-4 h-4"></i>
-                                    <span>가져오기</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-1">
-                            <span>프록시 서버 선택:</span>
-                            <select id="proxySelect" class="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-300 outline-none">
-                                <option value="auto">자동 전환 (AllOrigins → CorsProxy)</option>
-                                <option value="allorigins">AllOrigins API</option>
-                                <option value="corsproxy">CorsProxy.io</option>
-                                <option value="codetabs">CodeTabs Proxy</option>
-                            </select>
-                        </div>
-                    </form>
-
-                    <!-- Status / Error Message Box -->
-                    <div id="urlStatusBox" class="hidden rounded-xl p-3.5 text-xs leading-relaxed border"></div>
-
-                    <!-- Fallback Guide -->
-                    <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 p-4 space-y-2">
-                        <h3 class="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-                            <i data-lucide="shield-alert" class="w-4 h-4 text-amber-500"></i>
-                            가져오기가 차단되는 사이트의 경우
-                        </h3>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                            로그인 필요 페이지, 네이버 블로그/카페 등 보안 정책(CORS/봇 차단)이 강한 사이트는 프록시 접근이 제한될 수 있습니다. 이 경우 해당 페이지에서 <kbd class="px-1.5 py-0.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded text-[10px]">Ctrl+A</kbd> 후 <kbd class="px-1.5 py-0.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded text-[10px]">Ctrl+C</kbd>로 복사하여 <strong>'HTML / 웹페이지 붙여넣기'</strong> 탭에 붙여넣으시면 완벽하게 변환됩니다.
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- RIGHT PANEL: OUTPUT -->
-        <div class="flex flex-col bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden min-h-[480px] lg:h-[calc(100vh-185px)]">
-            <!-- Output Tabs & Action Buttons -->
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 px-3 pt-2.5 bg-slate-50/60 dark:bg-slate-900/60">
-                <!-- Format Tabs -->
-                <div class="flex items-center gap-1" role="tablist">
-                    <button id="tabOutMdCode" type="button" role="tab" aria-selected="true" class="output-tab px-3 py-2 text-xs sm:text-sm font-semibold rounded-t-lg border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400 bg-white dark:bg-slate-900 transition flex items-center gap-1.5">
-                        <i data-lucide="file-code" class="w-4 h-4"></i>
-                        <span>Markdown (.md)</span>
-                    </button>
-                    <button id="tabOutMdPreview" type="button" role="tab" aria-selected="false" class="output-tab px-3 py-2 text-xs sm:text-sm font-medium rounded-t-lg border-b-2 border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition flex items-center gap-1.5">
-                        <i data-lucide="eye" class="w-4 h-4"></i>
-                        <span>미리보기</span>
-                    </button>
-                    <button id="tabOutTxt" type="button" role="tab" aria-selected="false" class="output-tab px-3 py-2 text-xs sm:text-sm font-medium rounded-t-lg border-b-2 border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition flex items-center gap-1.5">
-                        <i data-lucide="align-left" class="w-4 h-4"></i>
-                        <span>일반 텍스트 (.txt)</span>
-                    </button>
-                </div>
-
-                <!-- Quick Copy & Download Actions -->
-                <div class="flex items-center gap-1.5 mb-1.5">
-                    <button id="btnCopy" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-600 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25 transition">
-                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                        <span>복사</span>
-                    </button>
-                    <button id="btnDownloadMd" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" title="Markdown 파일로 저장">
-                        <i data-lucide="download" class="w-3.5 h-3.5 text-indigo-500"></i>
-                        <span>.md</span>
-                    </button>
-                    <button id="btnDownloadTxt" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" title="일반 텍스트 파일로 저장">
-                        <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-500"></i>
-                        <span>.txt</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Output Display Views -->
-            <div class="flex-1 relative overflow-hidden flex flex-col">
-                <!-- View 1: Markdown Raw Output -->
-                <textarea id="outputMdCode" readonly placeholder="변환된 Markdown 결과가 여기에 표시됩니다..." class="flex-1 w-full p-4 sm:p-5 bg-transparent resize-none focus:outline-none font-mono text-xs sm:text-sm leading-relaxed text-slate-800 dark:text-slate-200"></textarea>
-
-                <!-- View 2: Rendered Markdown Preview -->
-                <div id="outputMdPreview" class="hidden flex-1 w-full p-5 sm:p-6 overflow-y-auto markdown-body text-sm text-slate-800 dark:text-slate-200">
-                    <p class="text-slate-400 italic">변환된 내용이 없습니다.</p>
-                </div>
-
-                <!-- View 3: Clean Plain Text Output -->
-                <textarea id="outputTxt" readonly placeholder="변환된 일반 텍스트(.txt) 결과가 여기에 표시됩니다..." class="hidden flex-1 w-full p-4 sm:p-5 bg-transparent resize-none focus:outline-none font-sans text-sm leading-relaxed text-slate-800 dark:text-slate-200"></textarea>
-            </div>
-
-            <!-- Output Footer Stats -->
-            <div class="px-4 py-2 bg-slate-50 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                <div class="flex items-center gap-3">
-                    <span>글자 수: <strong id="statChars" class="font-semibold text-slate-700 dark:text-slate-200">0</strong>자</span>
-                    <span>공백 제외: <strong id="statCharsNoSpace" class="font-semibold text-slate-700 dark:text-slate-200">0</strong>자</span>
-                    <span>단어 수: <strong id="statWords" class="font-semibold text-slate-700 dark:text-slate-200">0</strong>개</span>
-                </div>
-                <span id="activeFormatLabel" class="font-medium text-indigo-600 dark:text-indigo-400">Markdown 형식</span>
-            </div>
-        </div>
-    </main>
-
-    <!-- Share Integration & Bookmarklet Modal -->
-    <div id="shareModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-            <!-- Modal Header -->
-            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-                        <i data-lucide="share-2" class="w-4 h-4"></i>
-                    </div>
-                    <div>
-                        <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">다른 웹페이지에서 바로 공유하기</h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">PC 북마클릿, 모바일 앱 공유(Web Share Target), URL 링크 연동</p>
-                    </div>
-                </div>
-                <button id="btnCloseShareModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <!-- Modal Body -->
-            <div class="p-5 sm:p-6 overflow-y-auto space-y-6 text-sm">
-                <!-- Section 1: PC Browser Bookmarklet (100% CORS Bypass) -->
-                <div class="rounded-xl border border-indigo-200/80 dark:border-indigo-500/30 bg-indigo-50/40 dark:bg-indigo-950/20 p-4 space-y-3">
-                    <div class="flex items-start justify-between gap-2">
-                        <div>
-                            <span class="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1">
-                                <i data-lucide="laptop" class="w-3.5 h-3.5"></i> 추천 · PC 브라우저 원클릭 북마클릿
-                            </span>
-                            <h3 class="font-bold text-slate-800 dark:text-slate-100 text-sm">로그인 필요 페이지·네이버 카페도 100% 본문 추출</h3>
-                        </div>
-                        <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 font-semibold shrink-0">CORS 우회</span>
-                    </div>
-                    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                        아래 버튼을 브라우저의 <strong>북마크바(즐겨찾기 모음)</strong>로 드래그해 놓으세요. 어떤 웹페이지에서든 북마클릿을 클릭하면 현재 보고 있는 본문 HTML과 제목, URL이 이 웹앱 새 창으로 즉시 전송됩니다.
-                    </p>
-
-                    <div class="flex flex-wrap items-center gap-2.5 pt-1">
-                        <!-- Draggable Bookmarklet Link -->
-                        <a id="bookmarkletLink" href="#" onclick="event.preventDefault(); showToast('이 버튼을 마우스로 끌어 브라우저 상단 북마크바에 놓으세요!', 'info');" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold text-xs shadow-md shadow-indigo-500/25 cursor-grab active:cursor-grabbing select-none transition">
-                            <i data-lucide="bookmark-plus" class="w-4 h-4"></i>
-                            <span>📄 Web2MD로 보내기</span>
-                        </a>
-
-                        <button id="btnCopyBookmarklet" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium text-xs transition">
-                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                            <span>북마클릿 코드 복사</span>
-                        </button>
-                    </div>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400">
-                        * 북마크바가 안 보이면 <kbd class="px-1.5 py-0.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded text-[10px]">Ctrl + Shift + B</kbd> (Mac: <kbd class="px-1.5 py-0.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded text-[10px]">Cmd + Shift + B</kbd>)를 누르세요.
-                    </p>
-                </div>
-
-                <!-- Section 2: Mobile PWA Web Share Target -->
-                <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-4 space-y-2.5">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                            <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> 스마트폰 앱 설치 & 시스템 공유 (Web Share Target)
-                        </span>
-                        <button id="btnInstallPwa" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition shadow-sm">
-                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                            <span>지금 앱 설치</span>
-                        </button>
-                    </div>
-                    <h3 class="font-bold text-slate-800 dark:text-slate-100 text-sm">모바일 브라우저 '공유하기' 메뉴에 Web2MD 등록하기</h3>
-                    <ol class="list-decimal pl-5 space-y-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                        <li>Android Chrome / Edge 또는 iOS Safari에서 이 페이지를 <strong>[홈 화면에 추가 / 앱 설치]</strong>로 설치합니다.</li>
-                        <li>뉴스·블로그·웹문서를 보다가 브라우저 메뉴의 <strong>[공유(Share)]</strong> 버튼을 누릅니다.</li>
-                        <li>공유 대상 앱 목록에서 <strong>Web2MD</strong>를 선택하면 URL과 제목이 자동 전달되어 즉시 마크다운으로 변환됩니다.</li>
-                    </ol>
-                </div>
-
-                <!-- Section 3: Direct URL Query Parameter & Test -->
-                <div class="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
-                    <span class="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        <i data-lucide="terminal" class="w-3.5 h-3.5"></i> URL 쿼리 파라미터 자동 연동 API
-                    </span>
-                    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                        단축어(iOS Shortcuts), Tasker, 또는 외부 링크에서 아래와 같이 호출하면 즉시 변환 화면이 열립니다.
-                    </p>
-                    <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 p-2.5 rounded-lg font-mono text-[11px] text-slate-700 dark:text-slate-300 overflow-x-auto">
-                        <code id="shareApiUrlPreview" class="whitespace-nowrap flex-1">?url=https://example.com&title=문서제목</code>
-                        <button id="btnCopyApiUrl" type="button" class="px-2 py-1 rounded bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-[11px] font-sans font-medium hover:bg-slate-50 shrink-0">
-                            복사
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Modal Footer -->
-            <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 flex justify-end">
-                <button id="btnCloseShareModalFooter" type="button" class="px-4 py-2 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-semibold transition">
-                    확인
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Toast Notification Container -->
-    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
-
-    <script>
-        // Initialize Lucide Icons
-        lucide.createIcons();
-
-        // ==========================================
-        // 1. State & DOM Elements
-        // ==========================================
-        const state = {
-            inputTab: 'paste',       // 'paste' | 'url'
-            pasteSubMode: 'rich',    // 'rich' | 'raw'
-            outputTab: 'mdCode',     // 'mdCode' | 'mdPreview' | 'txt'
-            rawHtml: '',
-            markdown: '',
-            plainText: '',
-            pageTitle: 'document',
-            sharedMeta: {
-                title: '',
-                url: ''
-            },
-            deferredInstallPrompt: null
-        };
-
-        const els = {
-            // Theme & Header
-            btnTheme: document.getElementById('btnTheme'),
-            btnShareGuide: document.getElementById('btnShareGuide'),
-            btnSample: document.getElementById('btnSample'),
-            btnClear: document.getElementById('btnClear'),
-
-            // Shared Banner
-            sharedBanner: document.getElementById('sharedBanner'),
-            sharedBannerText: document.getElementById('sharedBannerText'),
-            btnDismissBanner: document.getElementById('btnDismissBanner'),
-
-            // Options
-            optSmartExtract: document.getElementById('optSmartExtract'),
-            optKeepLinks: document.getElementById('optKeepLinks'),
-            optKeepImages: document.getElementById('optKeepImages'),
-            optIncludeMeta: document.getElementById('optIncludeMeta'),
-            detectedTitleWrapper: document.getElementById('detectedTitleWrapper'),
-            detectedTitle: document.getElementById('detectedTitle'),
-
-            // Input Tabs & Panels
-            tabInputPaste: document.getElementById('tabInputPaste'),
-            tabInputUrl: document.getElementById('tabInputUrl'),
-            pasteModeSwitch: document.getElementById('pasteModeSwitch'),
-            subModeRich: document.getElementById('subModeRich'),
-            subModeRaw: document.getElementById('subModeRaw'),
-            panelInputPaste: document.getElementById('panelInputPaste'),
-            panelInputUrl: document.getElementById('panelInputUrl'),
-            richInputBox: document.getElementById('richInputBox'),
-            rawHtmlInput: document.getElementById('rawHtmlInput'),
-            inputModeHint: document.getElementById('inputModeHint'),
-            btnPasteClipboard: document.getElementById('btnPasteClipboard'),
-
-            // URL Fetch
-            urlFetchForm: document.getElementById('urlFetchForm'),
-            urlInput: document.getElementById('urlInput'),
-            proxySelect: document.getElementById('proxySelect'),
-            btnFetchUrl: document.getElementById('btnFetchUrl'),
-            urlStatusBox: document.getElementById('urlStatusBox'),
-
-            // Output Tabs & Views
-            tabOutMdCode: document.getElementById('tabOutMdCode'),
-            tabOutMdPreview: document.getElementById('tabOutMdPreview'),
-            tabOutTxt: document.getElementById('tabOutTxt'),
-            outputMdCode: document.getElementById('outputMdCode'),
-            outputMdPreview: document.getElementById('outputMdPreview'),
-            outputTxt: document.getElementById('outputTxt'),
-
-            // Actions & Stats
-            btnCopy: document.getElementById('btnCopy'),
-            btnDownloadMd: document.getElementById('btnDownloadMd'),
-            btnDownloadTxt: document.getElementById('btnDownloadTxt'),
-            statChars: document.getElementById('statChars'),
-            statCharsNoSpace: document.getElementById('statCharsNoSpace'),
-            statWords: document.getElementById('statWords'),
-            activeFormatLabel: document.getElementById('activeFormatLabel'),
-            toastContainer: document.getElementById('toastContainer'),
-
-            // Share Modal & Bookmarklet
-            shareModal: document.getElementById('shareModal'),
-            btnCloseShareModal: document.getElementById('btnCloseShareModal'),
-            btnCloseShareModalFooter: document.getElementById('btnCloseShareModalFooter'),
-            bookmarkletLink: document.getElementById('bookmarkletLink'),
-            btnCopyBookmarklet: document.getElementById('btnCopyBookmarklet'),
-            btnInstallPwa: document.getElementById('btnInstallPwa'),
-            shareApiUrlPreview: document.getElementById('shareApiUrlPreview'),
-            btnCopyApiUrl: document.getElementById('btnCopyApiUrl')
-        };
-
-        // ==========================================
-        // 2. Theme Management
-        // ==========================================
-        function initTheme() {
-            const saved = localStorage.getItem('web2md-theme');
-            if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                document.documentElement.classList.add('dark');
-            }
-        }
-        initTheme();
-
-        els.btnTheme.addEventListener('click', () => {
-            const isDark = document.documentElement.classList.toggle('dark');
-            localStorage.setItem('web2md-theme', isDark ? 'dark' : 'light');
-        });
-
-        // ==========================================
-        // 3. Toast Notification System (No alert())
-        // ==========================================
-        function showToast(message, type = 'success') {
-            const toast = document.createElement('div');
-            const bgClass = type === 'error'
-                ? 'bg-rose-600 text-white'
-                : type === 'info'
-                ? 'bg-slate-800 text-white dark:bg-slate-700'
-                : 'bg-emerald-600 text-white';
-
-            const iconName = type === 'error' ? 'alert-circle' : type === 'info' ? 'info' : 'check-circle-2';
-
-            toast.className = `${bgClass} px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 text-xs sm:text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
-            toast.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
-
-            els.toastContainer.appendChild(toast);
-            lucide.createIcons({ nodes: [toast] });
-
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-y-2', 'opacity-0');
-            });
-
-            setTimeout(() => {
-                toast.classList.add('translate-y-2', 'opacity-0');
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
-        }
-
-        // ==========================================
-        // 4. Core HTML Cleaning & Conversion Engine
-        // ==========================================
-        function cleanAndConvert() {
-            try {
-                const htmlSource = state.rawHtml.trim();
-                if (!htmlSource) {
-                    state.markdown = '';
-                    state.plainText = '';
-                    state.pageTitle = 'document';
-                    els.detectedTitleWrapper.classList.add('hidden');
-                    els.detectedTitleWrapper.classList.remove('flex');
-                    renderOutputs();
-                    return;
-                }
-
-                const smartExtract = els.optSmartExtract.checked;
-                const keepLinks = els.optKeepLinks.checked;
-                const keepImages = els.optKeepImages.checked;
-                const includeMeta = els.optIncludeMeta.checked;
-
-                // Parse HTML safely using DOMParser
-                const parser = new DOMParser();
-                const doc = parser.parseFromString(htmlSource, 'text/html');
-
-                // Extract Page Title (prioritize sharedMeta.title if HTML lacks a clear title)
-                const titleEl = doc.querySelector('title') || doc.querySelector('h1');
-                const detectedDocTitle = titleEl ? titleEl.textContent.trim().replace(/\s+/g, ' ') : '';
-                const effectiveTitle = (state.sharedMeta.title || detectedDocTitle).slice(0, 100);
-
-                if (effectiveTitle) {
-                    state.pageTitle = effectiveTitle.replace(/[\\/:*?"<>|]/g, '_');
-                    els.detectedTitle.textContent = effectiveTitle;
-                    els.detectedTitleWrapper.classList.remove('hidden');
-                    els.detectedTitleWrapper.classList.add('flex');
-                } else {
-                    state.pageTitle = 'converted_web_content';
-                    els.detectedTitleWrapper.classList.add('hidden');
-                    els.detectedTitleWrapper.classList.remove('flex');
-                }
-
-                // 1. Always remove strictly non-content technical tags
-                const alwaysRemoveSelectors = [
-                    'script', 'style', 'noscript', 'iframe', 'svg', 'canvas',
-                    'meta', 'link', 'object', 'embed', 'template', 'head'
-                ];
-                doc.querySelectorAll(alwaysRemoveSelectors.join(',')).forEach(el => el.remove());
-
-                // 2. Remove hidden elements
-                doc.querySelectorAll('[hidden], [aria-hidden="true"]').forEach(el => el.remove());
-                doc.querySelectorAll('*').forEach(el => {
-                    const style = (el.getAttribute('style') || '').toLowerCase().replace(/\s/g, '');
-                    if (style.includes('display:none') || style.includes('visibility:hidden')) {
-                        el.remove();
-                    }
-                });
-
-                // 3. Smart Main Content Extraction (removes nav, footer, aside, ads, popups)
-                let targetRoot = doc.body || doc.documentElement;
-
-                if (smartExtract && targetRoot) {
-                    const clutterSelectors = [
-                        'nav', 'footer', 'aside', 'header',
-                        '[role="navigation"]', '[role="banner"]', '[role="contentinfo"]', '[role="complementary"]',
-                        '.sidebar', '#sidebar', '.nav', '#nav', '.navbar', '.menu', '#menu',
-                        '.footer', '#footer', '.header', '#header',
-                        '.ad', '.ads', '.advertisement', '[class*="ad-"]', '[id*="ad-"]',
-                        '.cookie-banner', '.popup', '.modal', '.social-share', '.share-buttons',
-                        '.comments', '#comments', '.related-posts', '.breadcrumb', '.breadcrumbs'
-                    ];
-                    targetRoot.querySelectorAll(clutterSelectors.join(',')).forEach(el => el.remove());
-
-                    // Attempt to locate main article container if the document is a full page
-                    const candidateSelectors = [
-                        'article', 'main', '[role="main"]',
-                        '.post-content', '.entry-content', '.article-content', '.article-body',
-                        '#article-body', '#content', '.content', '.markdown-body',
-                        '.se-main-container', '#postViewArea' // Korean blog containers support
-                    ];
-
-                    let bestCandidate = null;
-                    let maxTextLen = 0;
-
-                    for (const sel of candidateSelectors) {
-                        const nodes = targetRoot.querySelectorAll(sel);
-                        nodes.forEach(node => {
-                            const textLen = node.textContent.trim().length;
-                            if (textLen > maxTextLen && textLen > 120) {
-                                maxTextLen = textLen;
-                                bestCandidate = node;
-                            }
-                        });
-                        if (bestCandidate && maxTextLen > 300) break;
-                    }
-
-                    const totalBodyLen = targetRoot.textContent.trim().length;
-                    if (bestCandidate && maxTextLen > totalBodyLen * 0.35) {
-                        targetRoot = bestCandidate;
-                    }
-                }
-
-                // Resolve relative URLs if source URL is known
-                const baseUrl = state.sharedMeta.url || els.urlInput.value.trim();
-                if (baseUrl && /^https?:\/\//i.test(baseUrl)) {
-                    targetRoot.querySelectorAll('a[href]').forEach(a => {
-                        try {
-                            const rawHref = a.getAttribute('href');
-                            if (rawHref && !rawHref.startsWith('#') && !rawHref.startsWith('javascript:')) {
-                                a.setAttribute('href', new URL(rawHref, baseUrl).href);
-                            }
-                        } catch (_) {}
-                    });
-                    targetRoot.querySelectorAll('img[src]').forEach(img => {
-                        try {
-                            const rawSrc = img.getAttribute('src');
-                            if (rawSrc && !rawSrc.startsWith('data:')) {
-                                img.setAttribute('src', new URL(rawSrc, baseUrl).href);
-                            }
-                        } catch (_) {}
-                    });
-                }
-
-                // 4. Configure Turndown Service for HTML -> Markdown
-                const turndownService = new TurndownService({
-                    headingStyle: 'atx',
-                    hr: '---',
-                    bulletListMarker: '-',
-                    codeBlockStyle: 'fenced',
-                    emDelimiter: '*',
-                    strongDelimiter: '**'
-                });
-
-                if (typeof turndownPluginGfm !== 'undefined') {
-                    turndownService.use(turndownPluginGfm.gfm);
-                }
-
-                // Rule: Links handling
-                if (!keepLinks) {
-                    turndownService.addRule('stripLinks', {
-                        filter: 'a',
-                        replacement: function (content) {
-                            return content;
-                        }
-                    });
-                } else {
-                    turndownService.addRule('cleanLinks', {
-                        filter: 'a',
-                        replacement: function (content, node) {
-                            const href = node.getAttribute('href');
-                            const text = content.trim();
-                            if (!text) return '';
-                            if (!href || href.startsWith('javascript:') || href === '#') return text;
-                            return `[${text}](${href})`;
-                        }
-                    });
-                }
-
-                // Rule: Images handling
-                if (!keepImages) {
-                    turndownService.addRule('removeImages', {
-                        filter: 'img',
-                        replacement: function () {
-                            return '';
-                        }
-                    });
-                } else {
-                    turndownService.addRule('cleanImages', {
-                        filter: 'img',
-                        replacement: function (content, node) {
-                            const alt = (node.getAttribute('alt') || 'image').trim();
-                            const src = node.getAttribute('src') || node.getAttribute('data-src') || '';
-                            if (!src || src.startsWith('data:image')) return '';
-                            return `![${alt}](${src})`;
-                        }
-                    });
-                }
-
-                // Generate Markdown
-                let md = turndownService.turndown(targetRoot.innerHTML || '');
-                md = md.replace(/\n{3,}/g, '\n\n').trim();
-
-                // Prepend Shared Title / Source Metadata if enabled & available
-                if (includeMeta && (state.sharedMeta.title || state.sharedMeta.url)) {
-                    const metaHeaderLines = [];
-                    const firstHeadingMatch = md.match(/^#\s+(.+)/m);
-                    const hasDuplicateH1 = firstHeadingMatch && state.sharedMeta.title &&
-                        firstHeadingMatch[1].trim().toLowerCase() === state.sharedMeta.title.trim().toLowerCase();
-
-                    if (state.sharedMeta.title && !hasDuplicateH1) {
-                        metaHeaderLines.push(`# ${state.sharedMeta.title.trim()}`);
-                    }
-                    if (state.sharedMeta.url) {
-                        metaHeaderLines.push(`> 출처: [${state.sharedMeta.url}](${state.sharedMeta.url})`);
-                    }
-                    if (metaHeaderLines.length > 0) {
-                        md = `${metaHeaderLines.join('\n\n')}\n\n---\n\n${md}`;
-                    }
-                }
-
-                state.markdown = md;
-                state.plainText = convertMarkdownToPlainText(md);
-
-                renderOutputs();
-            } catch (err) {
-                console.error('Conversion Error:', err);
-                showToast('변환 처리 중 오류가 발생했습니다.', 'error');
-            }
-        }
-
-        // Clean Markdown syntax into readable plain text
-        function convertMarkdownToPlainText(md) {
-            if (!md) return '';
-            return md
-                .replace(/```[\w-]*\n([\s\S]*?)```/g, '$1')
-                .replace(/`([^`]+)`/g, '$1')
-                .replace(/!\[([^\]]*)\]\([^)]+\)/g, (_, alt) => alt ? `[이미지: ${alt}]` : '')
-                .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, text, url) => {
-                    if (text === url) return url;
-                    return els.optKeepLinks.checked ? `${text} (${url})` : text;
-                })
-                .replace(/^#{1,6}\s+/gm, '')
-                .replace(/(\*\*|__)(.*?)\1/g, '$2')
-                .replace(/(\*|_)(.*?)\1/g, '$2')
-                .replace(/~~(.*?)~~/g, '$1')
-                .replace(/^>\s?/gm, '')
-                .replace(/^-{3,}$/gm, '----------------------------------------')
-                .replace(/\n{3,}/g, '\n\n')
-                .trim();
-        }
-
-        // ==========================================
-        // 5. UI Rendering & Statistics
-        // ==========================================
-        function renderOutputs() {
-            els.outputMdCode.value = state.markdown;
-            els.outputTxt.value = state.plainText;
-
-            if (state.markdown) {
-                els.outputMdPreview.innerHTML = marked.parse(state.markdown);
-            } else {
-                els.outputMdPreview.innerHTML = '<p class="text-slate-400 italic">왼쪽 패널에 웹페이지 내용이나 HTML, 또는 URL을 입력하면 변환 결과가 나타납니다.</p>';
-            }
-
-            updateStats();
-        }
-
-        function updateStats() {
-            const activeText = state.outputTab === 'txt' ? state.plainText : state.markdown;
-            const chars = activeText.length;
-            const charsNoSpace = activeText.replace(/\s/g, '').length;
-            const words = activeText.trim() ? activeText.trim().split(/\s+/).length : 0;
-
-            els.statChars.textContent = chars.toLocaleString();
-            els.statCharsNoSpace.textContent = charsNoSpace.toLocaleString();
-            els.statWords.textContent = words.toLocaleString();
-        }
-
-        // ==========================================
-        // 6. Tab Switching Logic
-        // ==========================================
-        function switchInputTab(tab) {
-            state.inputTab = tab;
-            const activeClasses = ['border-indigo-600', 'text-indigo-600', 'dark:text-indigo-400', 'dark:border-indigo-400', 'bg-white', 'dark:bg-slate-900', 'font-semibold'];
-            const inactiveClasses = ['border-transparent', 'text-slate-500', 'dark:text-slate-400', 'font-medium'];
-
-            if (tab === 'paste') {
-                els.tabInputPaste.classList.add(...activeClasses);
-                els.tabInputPaste.classList.remove(...inactiveClasses);
-                els.tabInputUrl.classList.remove(...activeClasses);
-                els.tabInputUrl.classList.add(...inactiveClasses);
-
-                els.panelInputPaste.classList.remove('hidden');
-                els.panelInputUrl.classList.add('hidden');
-                els.pasteModeSwitch.classList.remove('hidden');
-            } else {
-                els.tabInputUrl.classList.add(...activeClasses);
-                els.tabInputUrl.classList.remove(...inactiveClasses);
-                els.tabInputPaste.classList.remove(...activeClasses);
-                els.tabInputPaste.classList.add(...inactiveClasses);
-
-                els.panelInputUrl.classList.remove('hidden');
-                els.panelInputPaste.classList.add('hidden');
-                els.pasteModeSwitch.classList.add('hidden');
-            }
-        }
-
-        function switchPasteSubMode(mode) {
-            state.pasteSubMode = mode;
-            const activeBtn = ['bg-white', 'dark:bg-slate-700', 'text-slate-800', 'dark:text-white', 'font-semibold', 'shadow-sm'];
-            const inactiveBtn = ['text-slate-600', 'dark:text-slate-400', 'font-medium'];
-
-            if (mode === 'rich') {
-                els.subModeRich.classList.add(...activeBtn);
-                els.subModeRich.classList.remove(...inactiveBtn);
-                els.subModeRaw.classList.remove(...activeBtn);
-                els.subModeRaw.classList.add(...inactiveBtn);
-
-                els.richInputBox.classList.remove('hidden');
-                els.rawHtmlInput.classList.add('hidden');
-                els.inputModeHint.innerHTML = '<i data-lucide="info" class="w-3.5 h-3.5 text-indigo-500"></i> 브라우저 화면을 그대로 복사해 붙여넣으면 HTML 구조가 자동 보존됩니다.';
-            } else {
-                els.subModeRaw.classList.add(...activeBtn);
-                els.subModeRaw.classList.remove(...inactiveBtn);
-                els.subModeRich.classList.remove(...activeBtn);
-                els.subModeRich.classList.add(...inactiveBtn);
-
-                els.rawHtmlInput.classList.remove('hidden');
-                els.richInputBox.classList.add('hidden');
-                els.rawHtmlInput.value = state.rawHtml;
-                els.inputModeHint.innerHTML = '<i data-lucide="code" class="w-3.5 h-3.5 text-indigo-500"></i> &lt;html&gt;, &lt;article&gt; 등 원본 HTML 마크업 코드를 직접 편집할 수 있습니다.';
-            }
-            lucide.createIcons({ nodes: [els.inputModeHint] });
-        }
-
-        function switchOutputTab(tab) {
-            state.outputTab = tab;
-            const tabs = {
-                mdCode: els.tabOutMdCode,
-                mdPreview: els.tabOutMdPreview,
-                txt: els.tabOutTxt
-            };
-            const views = {
-                mdCode: els.outputMdCode,
-                mdPreview: els.outputMdPreview,
-                txt: els.outputTxt
-            };
-            const labels = {
-                mdCode: 'Markdown (.md) 코드',
-                mdPreview: 'Markdown 미리보기',
-                txt: '일반 텍스트 (.txt)'
-            };
-
-            const activeClasses = ['border-indigo-600', 'text-indigo-600', 'dark:text-indigo-400', 'dark:border-indigo-400', 'bg-white', 'dark:bg-slate-900', 'font-semibold'];
-            const inactiveClasses = ['border-transparent', 'text-slate-500', 'dark:text-slate-400', 'font-medium'];
-
-            Object.keys(tabs).forEach(key => {
-                if (key === tab) {
-                    tabs[key].classList.add(...activeClasses);
-                    tabs[key].classList.remove(...inactiveClasses);
-                    views[key].classList.remove('hidden');
-                } else {
-                    tabs[key].classList.remove(...activeClasses);
-                    tabs[key].classList.add(...inactiveClasses);
-                    views[key].classList.add('hidden');
-                }
-            });
-
-            els.activeFormatLabel.textContent = labels[tab];
-            updateStats();
-        }
-
-        els.tabInputPaste.addEventListener('click', () => switchInputTab('paste'));
-        els.tabInputUrl.addEventListener('click', () => switchInputTab('url'));
-        els.subModeRich.addEventListener('click', () => switchPasteSubMode('rich'));
-        els.subModeRaw.addEventListener('click', () => switchPasteSubMode('raw'));
-
-        els.tabOutMdCode.addEventListener('click', () => switchOutputTab('mdCode'));
-        els.tabOutMdPreview.addEventListener('click', () => switchOutputTab('mdPreview'));
-        els.tabOutTxt.addEventListener('click', () => switchOutputTab('txt'));
-
-        // ==========================================
-        // 7. Input Event Listeners
-        // ==========================================
-        els.richInputBox.addEventListener('input', () => {
-            state.rawHtml = els.richInputBox.innerHTML;
-            cleanAndConvert();
-        });
-
-        els.rawHtmlInput.addEventListener('input', () => {
-            state.rawHtml = els.rawHtmlInput.value;
-            els.richInputBox.innerHTML = state.rawHtml;
-            cleanAndConvert();
-        });
-
-        [els.optSmartExtract, els.optKeepLinks, els.optKeepImages, els.optIncludeMeta].forEach(opt => {
-            opt.addEventListener('change', cleanAndConvert);
-        });
-
-        els.btnPasteClipboard.addEventListener('click', async () => {
-            try {
-                if (navigator.clipboard && navigator.clipboard.read) {
-                    const items = await navigator.clipboard.read();
-                    for (const item of items) {
-                        if (item.types.includes('text/html')) {
-                            const blob = await item.getType('text/html');
-                            const html = await blob.text();
-                            applyHtmlToEditor(html);
-                            showToast('클립보드의 HTML 서식을 붙여넣었습니다.');
-                            return;
-                        }
-                    }
-                }
-                const text = await navigator.clipboard.readText();
-                if (text) {
-                    applyHtmlToEditor(text);
-                    showToast('클립보드 텍스트를 붙여넣었습니다.');
-                }
-            } catch (err) {
-                showToast('브라우저 보안 정책으로 인해 입력창을 클릭 후 Ctrl+V로 붙여넣어 주세요.', 'info');
-                if (state.pasteSubMode === 'rich') els.richInputBox.focus();
-                else els.rawHtmlInput.focus();
-            }
-        });
-
-        function applyHtmlToEditor(html) {
-            state.rawHtml = html;
-            els.rawHtmlInput.value = html;
-            const safeDoc = new DOMParser().parseFromString(html, 'text/html');
-            safeDoc.querySelectorAll('script, style, iframe').forEach(el => el.remove());
-            els.richInputBox.innerHTML = safeDoc.body ? safeDoc.body.innerHTML : html;
-            cleanAndConvert();
-        }
-
-        // ==========================================
-        // 8. URL Fetching via CORS Proxies
-        // ==========================================
-        function showUrlStatus(message, type = 'info') {
-            els.urlStatusBox.classList.remove('hidden', 'bg-rose-50', 'border-rose-200', 'text-rose-700', 'dark:bg-rose-950/40', 'dark:border-rose-800', 'dark:text-rose-300', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-700', 'dark:bg-emerald-950/40', 'dark:border-emerald-800', 'dark:text-emerald-300', 'bg-indigo-50', 'border-indigo-200', 'text-indigo-700', 'dark:bg-indigo-950/40', 'dark:border-indigo-800', 'dark:text-indigo-300');
-
-            if (type === 'error') {
-                els.urlStatusBox.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-700', 'dark:bg-rose-950/40', 'dark:border-rose-800', 'dark:text-rose-300');
-            } else if (type === 'success') {
-                els.urlStatusBox.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-700', 'dark:bg-emerald-950/40', 'dark:border-emerald-800', 'dark:text-emerald-300');
-            } else {
-                els.urlStatusBox.classList.add('bg-indigo-50', 'border-indigo-200', 'text-indigo-700', 'dark:bg-indigo-950/40', 'dark:border-indigo-800', 'dark:text-indigo-300');
-            }
-            els.urlStatusBox.innerHTML = message;
-        }
-
-        async function fetchWithTimeout(resource, options = {}) {
-            const { timeout = 12000 } = options;
-            const controller = new AbortController();
-            const id = setTimeout(() => controller.abort(), timeout);
-            try {
-                const response = await fetch(resource, { ...options, signal: controller.signal });
-                clearTimeout(id);
-                return response;
-            } catch (error) {
-                clearTimeout(id);
-                throw error;
-            }
-        }
-
-        async function fetchViaProxy(targetUrl, proxyType) {
-            const encoded = encodeURIComponent(targetUrl);
-
-            if (proxyType === 'allorigins') {
-                const res = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encoded}`);
-                if (!res.ok) throw new Error('AllOrigins 응답 오류');
-                const data = await res.json();
-                if (!data.contents) throw new Error('빈 콘텐츠 반환');
-                return data.contents;
-            }
-
-            if (proxyType === 'corsproxy') {
-                const res = await fetchWithTimeout(`https://corsproxy.io/?${encoded}`);
-                if (!res.ok) throw new Error('CorsProxy 응답 오류');
-                return await res.text();
-            }
-
-            if (proxyType === 'codetabs') {
-                const res = await fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encoded}`);
-                if (!res.ok) throw new Error('CodeTabs 응답 오류');
-                return await res.text();
-            }
-
-            throw new Error('지원하지 않는 프록시');
-        }
-
-        async function fetchAndConvertUrl(rawUrl) {
-            let targetUrl = rawUrl.trim();
-            if (!targetUrl) return;
-
-            if (!/^https?:\/\//i.test(targetUrl)) {
-                targetUrl = 'https://' + targetUrl;
-                els.urlInput.value = targetUrl;
-            }
-
-            // Record shared source URL if not already set
-            if (!state.sharedMeta.url) {
-                state.sharedMeta.url = targetUrl;
-            }
-
-            els.btnFetchUrl.disabled = true;
-            const originalBtnHtml = els.btnFetchUrl.innerHTML;
-            els.btnFetchUrl.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>불러오는 중...</span>`;
-            lucide.createIcons({ nodes: [els.btnFetchUrl] });
-
-            showUrlStatus('CORS 프록시 서버를 통해 웹페이지 HTML을 요청하고 있습니다...', 'info');
-
-            const selectedProxy = els.proxySelect.value;
-            const proxyOrder = selectedProxy === 'auto'
-                ? ['allorigins', 'corsproxy', 'codetabs']
-                : [selectedProxy];
-
-            let fetchedHtml = null;
-
-            for (const proxy of proxyOrder) {
-                try {
-                    fetchedHtml = await fetchViaProxy(targetUrl, proxy);
-                    if (fetchedHtml && fetchedHtml.length > 50) {
-                        break;
-                    }
-                } catch (_) {}
-            }
-
-            els.btnFetchUrl.disabled = false;
-            els.btnFetchUrl.innerHTML = originalBtnHtml;
-            lucide.createIcons({ nodes: [els.btnFetchUrl] });
-
-            if (fetchedHtml) {
-                applyHtmlToEditor(fetchedHtml);
-                showUrlStatus(`<strong>성공!</strong> 웹페이지 본문을 가져와 변환을 완료했습니다. (입력 소스 확인은 'HTML / 웹페이지 붙여넣기' 탭에서 가능합니다)`, 'success');
-                showToast('웹페이지 변환이 완료되었습니다!');
-            } else {
-                showUrlStatus(
-                    `<strong>가져오기 실패:</strong> 대상 사이트의 보안 정책(CORS/방화벽 차단) 또는 프록시 응답 지연으로 HTML을 불러오지 못했습니다.<br>` +
-                    `👉 PC에서는 상단 <strong>'공유 연동 / 북마클릿'</strong>을 이용하거나, 페이지 내용을 복사해 <strong>'HTML / 웹페이지 붙여넣기'</strong> 탭에 붙여넣어 주세요.`,
-                    'error'
-                );
-                showToast('URL 가져오기에 실패했습니다.', 'error');
-            }
-        }
-
-        els.urlFetchForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            state.sharedMeta.url = els.urlInput.value.trim();
-            fetchAndConvertUrl(els.urlInput.value);
-        });
-
-        // ==========================================
-        // 9. Share Receiver: Query Params, Hash & postMessage
-        // ==========================================
-        function showSharedBanner(message) {
-            els.sharedBannerText.textContent = message;
-            els.sharedBanner.classList.remove('hidden');
-        }
-
-        els.btnDismissBanner.addEventListener('click', () => {
-            els.sharedBanner.classList.add('hidden');
-        });
-
-        function handleIncomingSharedData() {
-            // 1. Check URL Hash (#shared=...) from Bookmarklet
-            const hash = window.location.hash || '';
-            if (hash.startsWith('#shared=')) {
-                try {
-                    const encodedPayload = hash.slice('#shared='.length);
-                    const jsonStr = decodeURIComponent(escape(atob(decodeURIComponent(encodedPayload))));
-                    const payload = JSON.parse(jsonStr);
-
-                    state.sharedMeta.title = payload.title || '';
-                    state.sharedMeta.url = payload.url || '';
-                    if (payload.url) els.urlInput.value = payload.url;
-
-                    switchInputTab('paste');
-                    switchPasteSubMode('raw');
-                    applyHtmlToEditor(payload.html || payload.text || '');
-
-                    showSharedBanner(`북마클릿으로부터 '${payload.title || payload.url || '웹페이지'}' 본문을 수신했습니다.`);
-                    showToast('공유받은 웹페이지 본문을 즉시 변환했습니다!');
-
-                    // Clean hash from URL bar cleanly without reloading
-                    history.replaceState(null, '', window.location.pathname + window.location.search);
-                    return;
-                } catch (err) {
-                    console.error('Bookmarklet Hash Parse Error:', err);
-                }
-            }
-
-            // 2. Check Query Parameters (?url=..., ?text=..., ?title=...) from Mobile Web Share Target or Direct Link
-            const params = new URLSearchParams(window.location.search);
-            const paramUrl = (params.get('url') || '').trim();
-            const paramText = (params.get('text') || '').trim();
-            const paramTitle = (params.get('title') || '').trim();
-
-            if (!paramUrl && !paramText && !paramTitle) return;
-
-            state.sharedMeta.title = paramTitle;
-
-            // Android Chrome often puts the shared URL inside `text` (e.g. "Article Title https://example.com/...")
-            let extractedUrl = paramUrl;
-            let remainingText = paramText;
-
-            if (!extractedUrl && paramText) {
-                const urlMatch = paramText.match(/https?:\/\/[^\s<>"']+/i);
-                if (urlMatch) {
-                    extractedUrl = urlMatch[0];
-                    remainingText = paramText.replace(extractedUrl, '').trim();
-                    if (!state.sharedMeta.title && remainingText && remainingText.length < 120) {
-                        state.sharedMeta.title = remainingText;
-                    }
-                }
-            }
-
-            if (extractedUrl) {
-                state.sharedMeta.url = extractedUrl;
-                els.urlInput.value = extractedUrl;
-                switchInputTab('url');
-                showSharedBanner(`공유받은 URL (${extractedUrl})을 불러오는 중입니다...`);
-                fetchAndConvertUrl(extractedUrl);
-            } else if (paramText || paramTitle) {
-                // Shared plain text snippet without URL
-                switchInputTab('paste');
-                switchPasteSubMode('rich');
-                const escapedHtml = paramText
-                    .split(/\n{2,}/)
-                    .map(p => `<p>${p.replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>')}</p>`)
-                    .join('');
-                applyHtmlToEditor(escapedHtml || `<p>${paramTitle}</p>`);
-                showSharedBanner(`공유받은 텍스트를 변환했습니다.`);
-                showToast('공유받은 텍스트를 변환했습니다!');
-            }
-        }
-
-        // 3. Listen for window.postMessage (used when Bookmarklet opens popup/tab and posts large HTML)
-        window.addEventListener('message', (event) => {
-            if (!event.data || event.data.type !== 'WEB2MD_SHARE_PAYLOAD') return;
-            const { title, url, html, text } = event.data;
-            state.sharedMeta.title = title || '';
-            state.sharedMeta.url = url || '';
-            if (url) els.urlInput.value = url;
-
-            switchInputTab('paste');
-            switchPasteSubMode('raw');
-            applyHtmlToEditor(html || text || '');
-            showSharedBanner(`북마클릿으로부터 '${title || url || '웹페이지'}' 전체 본문을 수신했습니다.`);
-            showToast('웹페이지 본문이 실시간으로 전송되어 변환되었습니다!');
-        });
-
-        // ==========================================
-        // 10. Bookmarklet Generator & Share Modal
-        // ==========================================
-        function getAppBaseUrl() {
-            const url = new URL(window.location.href);
-            url.search = '';
-            url.hash = '';
-            return url.href;
-        }
-
-        function buildBookmarkletCode() {
-            const appUrl = getAppBaseUrl();
-            // Self-contained bookmarklet script: extracts main article/body HTML, title, and URL,
-            // sends via postMessage (for large pages) AND URL hash fallback (for instant load).
-            const script = `(function(){
-                var appUrl=${JSON.stringify(appUrl)};
-                var title=document.title||'';
-                var pageUrl=location.href;
-                var sel=window.getSelection&&window.getSelection().toString().trim();
-                var root=document.querySelector('article,main,[role="main"],.post-content,.entry-content,.article-content,#article-body,.se-main-container')||document.body;
-                var clone=root.cloneNode(true);
-                clone.querySelectorAll('script,style,noscript,iframe,svg,nav,footer,aside,.ad,.ads').forEach(function(e){e.remove();});
-                var html=sel?('<p>'+sel.replace(/\\n/g,'<br>')+'</p>'):clone.innerHTML;
-                var payload={title:title,url:pageUrl,html:html};
-                var compactPayload={title:title,url:pageUrl,html:html.slice(0,18000)};
-                var encoded=encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(compactPayload)))));
-                var win=window.open(appUrl+'#shared='+encoded,'_blank');
-                if(win){
-                    var attempts=0;
-                    var timer=setInterval(function(){
-                        attempts++;
-                        try{win.postMessage({type:'WEB2MD_SHARE_PAYLOAD',title:title,url:pageUrl,html:html},'*');}catch(e){}
-                        if(attempts>=6)clearInterval(timer);
-                    },400);
-                }
-            })();`.replace(/\s*\n\s*/g, '');
-
-            return 'javascript:' + script;
-        }
-
-        function initShareModalAndBookmarklet() {
-            const bmCode = buildBookmarkletCode();
-            els.bookmarkletLink.setAttribute('href', bmCode);
-            els.shareApiUrlPreview.textContent = `${getAppBaseUrl()}?url=https://example.com&title=문서제목`;
-
-            els.btnShareGuide.addEventListener('click', () => {
-                els.shareModal.classList.remove('hidden');
-            });
-
-            const closeModal = () => els.shareModal.classList.add('hidden');
-            els.btnCloseShareModal.addEventListener('click', closeModal);
-            els.btnCloseShareModalFooter.addEventListener('click', closeModal);
-            els.shareModal.addEventListener('click', (e) => {
-                if (e.target === els.shareModal) closeModal();
-            });
-
-            els.btnCopyBookmarklet.addEventListener('click', () => {
-                copyTextFallback(bmCode, '북마클릿 코드가 복사되었습니다! 북마크 URL란에 붙여넣으세요.');
-            });
-
-            els.btnCopyApiUrl.addEventListener('click', () => {
-                copyTextFallback(els.shareApiUrlPreview.textContent, '연동 URL 형식이 복사되었습니다.');
-            });
-        }
-
-        // ==========================================
-        // 11. PWA Manifest & Service Worker (Web Share Target)
-        // ==========================================
-        function initPwaWebShareTarget() {
-            try {
-                const baseUrl = getAppBaseUrl();
-                const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#4f46e5"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="bold" font-size="160">MD</text></svg>`;
-                const iconDataUrl = 'data:image/svg+xml;base64,' + btoa(svgIcon);
-
-                const manifest = {
-                    name: 'Web2MD - 웹페이지 마크다운 변환기',
-                    short_name: 'Web2MD',
-                    description: '웹페이지 본문을 깔끔한 Markdown(.md)과 일반 텍스트(.txt)로 즉시 변환합니다.',
-                    start_url: baseUrl,
-                    scope: baseUrl,
-                    display: 'standalone',
-                    background_color: '#f8fafc',
-                    theme_color: '#4f46e5',
-                    icons: [
-                        { src: iconDataUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
-                        { src: iconDataUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
-                    ],
-                    share_target: {
-                        action: baseUrl,
-                        method: 'GET',
-                        enctype: 'application/x-www-form-urlencoded',
-                        params: {
-                            title: 'title',
-                            text: 'text',
-                            url: 'url'
-                        }
-                    }
-                };
-
-                const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-                const manifestUrl = URL.createObjectURL(manifestBlob);
-                document.getElementById('pwaManifestLink').setAttribute('href', manifestUrl);
-
-                // Register lightweight inline Service Worker when served over HTTPS/localhost
-                if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-                    const swCode = `
-                        self.addEventListener('install', (e) => self.skipWaiting());
-                        self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
-                        self.addEventListener('fetch', (e) => {
-                            e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
-                        });
-                    `;
-                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
-                    const swUrl = URL.createObjectURL(swBlob);
-                    navigator.serviceWorker.register(swUrl).catch(() => {});
-                }
-            } catch (err) {
-                console.warn('PWA Manifest setup skipped:', err);
-            }
-        }
-
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            state.deferredInstallPrompt = e;
-            els.btnInstallPwa.classList.remove('hidden');
-        });
-
-        els.btnInstallPwa.addEventListener('click', async () => {
-            if (!state.deferredInstallPrompt) return;
-            state.deferredInstallPrompt.prompt();
-            const { outcome } = await state.deferredInstallPrompt.userChoice;
-            if (outcome === 'accepted') {
-                showToast('앱이 설치되었습니다! 이제 기기의 공유 메뉴에서 Web2MD를 선택할 수 있습니다.');
-            }
-            state.deferredInstallPrompt = null;
-            els.btnInstallPwa.classList.add('hidden');
-        });
-
-        // ==========================================
-        // 12. Copy & Download Actions
-        // ==========================================
-        function copyTextFallback(text, successMsg) {
-            const tempTextarea = document.createElement('textarea');
-            tempTextarea.value = text;
-            tempTextarea.style.position = 'fixed';
-            tempTextarea.style.left = '-9999px';
-            document.body.appendChild(tempTextarea);
-            tempTextarea.select();
-
-            try {
-                document.execCommand('copy');
-                showToast(successMsg);
-            } catch (err) {
-                showToast('클립보드 복사에 실패했습니다.', 'error');
-            } finally {
-                document.body.removeChild(tempTextarea);
-            }
-        }
-
-        els.btnCopy.addEventListener('click', () => {
-            const contentToCopy = state.outputTab === 'txt' ? state.plainText : state.markdown;
-            if (!contentToCopy) {
-                showToast('복사할 변환 내용이 없습니다.', 'info');
-                return;
-            }
-            const label = state.outputTab === 'txt' ? '일반 텍스트(.txt)' : 'Markdown(.md)';
-            copyTextFallback(contentToCopy, `${label} 내용이 클립보드에 복사되었습니다!`);
-        });
-
-        function downloadFile(content, filename, mimeType) {
-            if (!content) {
-                showToast('다운로드할 변환 내용이 없습니다.', 'info');
-                return;
-            }
-            const blob = new Blob([content], { type: mimeType });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = filename;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            showToast(`'${filename}' 파일이 다운로드되었습니다.`);
-        }
-
-        els.btnDownloadMd.addEventListener('click', () => {
-            downloadFile(state.markdown, `${state.pageTitle}.md`, 'text/markdown;charset=utf-8');
-        });
-
-        els.btnDownloadTxt.addEventListener('click', () => {
-            downloadFile(state.plainText, `${state.pageTitle}.txt`, 'text/plain;charset=utf-8');
-        });
-
-        // ==========================================
-        // 13. Sample HTML & Clear Actions
-        // ==========================================
-        const SAMPLE_HTML = `<!DOCTYPE html>
-<html lang="ko">
-<head>
-    <title>2026 웹 기술 트렌드와 AI 에이전트 아키텍처</title>
-    <style>body { font-family: sans-serif; }</style>
-    <script>console.log("tracking analytics...");<\/script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#2563eb" />
+  <title>Web2MD - 웹페이지 MD/TXT 변환기</title>
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #10b981;
+      --warn: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      min-width: 32px;
+      min-height: 32px;
+      flex-shrink: 0;
+      background: var(--primary);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-icon svg,
+    button svg {
+      width: 18px;
+      height: 18px;
+      min-width: 18px;
+      min-height: 18px;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+
+    button:hover {
+      background: #475569;
+    }
+
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    button.primary:hover {
+      background: var(--primary-hover);
+    }
+
+    #installBtn {
+      display: none;
+    }
+
+    main {
+      flex: 1;
+      max-width: 1100px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 840px) {
+      main {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .url-bar {
+      display: flex;
+      gap: 8px;
+    }
+
+    input[type="url"] {
+      flex: 1;
+      min-width: 0;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    input[type="url"]:focus {
+      border-color: var(--primary);
+    }
+
+    .paste-zone {
+      width: 100%;
+      min-height: 260px;
+      max-height: 460px;
+      overflow-y: auto;
+      background: var(--bg);
+      border: 1px dashed #475569;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 13px;
+      color: var(--text);
+      outline: none;
+    }
+
+    .paste-zone:empty::before {
+      content: attr(data-placeholder);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    textarea.output-box {
+      width: 100%;
+      min-height: 310px;
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.55;
+      resize: vertical;
+      outline: none;
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: var(--bg);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 5px 10px;
+      font-size: 12px;
+      color: var(--muted);
+      border-radius: 6px;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .status-bar {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--bg);
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-ok { color: var(--success); }
+    .status-warn { color: var(--warn); }
+
+    .actions-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+  </style>
 </head>
 <body>
-    <header class="navbar">
-        <nav>
-            <a href="/">홈</a> | <a href="/news">뉴스</a> | <a href="/subscribe">구독하기</a>
-        </nav>
-    </header>
+  <header>
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="8" y1="13" x2="16" y2="13"/>
+          <line x1="8" y1="17" x2="13" y2="17"/>
+        </svg>
+      </div>
+      <span class="brand-title">Web2MD 변환기</span>
+    </div>
+    <div class="header-actions">
+      <button id="installBtn" class="primary" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        앱 설치
+      </button>
+    </div>
+  </header>
 
-    <aside class="sidebar">
-        <h3>인기 게시물 (광고)</h3>
-        <ul><li>지금 바로 클라우드 무료 크레딧 받기!</li></ul>
-    </aside>
+  <main>
+    <!-- 입력 패널 -->
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title">1. 웹페이지 URL 또는 본문 붙여넣기</span>
+        <button id="clearBtn" type="button">초기화</button>
+      </div>
 
-    <main>
-        <article class="post-content">
-            <h1>2026 웹 기술 트렌드와 AI 에이전트 아키텍처</h1>
-            <p>현대 웹 애플리케이션은 단순한 정보 전달을 넘어, <strong>사용자 의도를 파악하고 실행하는 지능형 워크스페이스</strong>로 진화하고 있습니다.</p>
-            
-            <h2>1. 핵심 변화 요약</h2>
-            <ul>
-                <li><strong>로컬 퍼스트(Local-First) 처리:</strong> 브라우저 내장 WebAssembly와 DOM 파싱을 통한 즉각적인 데이터 변환</li>
-                <li><strong>구조화된 마크다운(Markdown)의 부상:</strong> LLM과 지식 베이스(Notion, Obsidian) 연동을 위한 표준 포맷</li>
-                <li><strong>경량화된 클라이언트 아키텍처:</strong> 불필요한 번들을 줄이고 응답성을 극대화</li>
-            </ul>
+      <div class="url-bar">
+        <input type="url" id="urlInput" placeholder="https://example.com/article" />
+        <button id="fetchBtn" class="primary" type="button">가져오기</button>
+      </div>
 
-            <blockquote>
-                "깨끗하게 정제된 텍스트 데이터는 AI 시대 가장 가치 있는 원재료입니다."
-            </blockquote>
+      <div
+        id="pasteZone"
+        class="paste-zone"
+        contenteditable="true"
+        data-placeholder="웹페이지에서 본문을 복사(Ctrl+C / 길게 눌러 복사)한 뒤 여기에 붙여넣으세요. HTML 서식(제목, 표, 목록, 링크)이 자동 변환됩니다."
+      ></div>
 
-            <h2>2. 포맷별 비교표</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>출력 포맷</th>
-                        <th>주요 활용처</th>
-                        <th>구조 보존</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>Markdown (.md)</td>
-                        <td>Notion, Obsidian, GitHub, LLM 프롬프트</td>
-                        <td>제목, 표, 코드블록, 링크 유지</td>
-                    </tr>
-                    <tr>
-                        <td>Plain Text (.txt)</td>
-                        <td>메모장, TTS 음성 변환, 순수 텍스트 분석</td>
-                        <td>모든 마크업 기호 제거</td>
-                    </tr>
-                </tbody>
-            </table>
+      <div class="status-bar">
+        <span id="statusText">대기 중 (Android 공유 시트 연동 준비됨)</span>
+        <span id="charCount">0자</span>
+      </div>
+    </section>
 
-            <h3>코드 예시</h3>
-            <pre><code class="language-javascript">const cleanText = htmlToMarkdown(rawDocument);
-console.log("변환 완료:", cleanText.length);</code></pre>
+    <!-- 출력 패널 -->
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title">2. 변환 결과</span>
+        <div class="tabs">
+          <button type="button" class="tab-btn active" data-format="md">Markdown (.md)</button>
+          <button type="button" class="tab-btn" data-format="txt">텍스트 (.txt)</button>
+        </div>
+      </div>
 
-            <p>자세한 내용은 <a href="https://example.com/web-trends-2026">공식 기술 리포트 원문</a>에서 확인할 수 있습니다.</p>
-            <img src="https://placehold.co/800x400/4f46e5/ffffff?text=Web+Architecture+2026" alt="2026 웹 아키텍처 다이어그램">
-        </article>
-    </main>
+      <textarea id="outputBox" class="output-box" readonly placeholder="변환된 결과가 여기에 표시됩니다."></textarea>
 
-    <footer>
-        <p>© 2026 Tech Insights Corp. All rights reserved. 개인정보처리방침 | 이용약관</p>
-    </footer>
-</body>
-</html>`;
+      <div class="actions-row">
+        <button id="copyBtn" class="primary" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+          결과 복사
+        </button>
+        <button id="downloadMdBtn" type="button">.md 저장</button>
+        <button id="downloadTxtBtn" type="button">.txt 저장</button>
+      </div>
+    </section>
+  </main>
 
-        els.btnSample.addEventListener('click', () => {
-            state.sharedMeta = { title: '', url: '' };
-            els.sharedBanner.classList.add('hidden');
-            switchInputTab('paste');
-            switchPasteSubMode('raw');
-            applyHtmlToEditor(SAMPLE_HTML);
-            showToast('샘플 웹페이지 HTML을 불러왔습니다. 상단 옵션 토글을 눌러 변화를 확인해 보세요!');
+  <script>
+    // 1. Service Worker 등록 (PWA 설치 및 share_target 필수)
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('SW registration failed:', err);
         });
+      });
+    }
 
-        els.btnClear.addEventListener('click', () => {
-            state.rawHtml = '';
-            state.markdown = '';
-            state.plainText = '';
-            state.sharedMeta = { title: '', url: '' };
-            els.richInputBox.innerHTML = '';
-            els.rawHtmlInput.value = '';
-            els.urlInput.value = '';
-            els.urlStatusBox.classList.add('hidden');
-            els.sharedBanner.classList.add('hidden');
-            cleanAndConvert();
-            showToast('모든 입력과 결과가 초기화되었습니다.', 'info');
-        });
+    // 설치 버튼 처리
+    let deferredPrompt = null;
+    const installBtn = document.getElementById('installBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = 'inline-flex';
+    });
 
-        // ==========================================
-        // 14. App Bootstrap
-        // ==========================================
-        initPwaWebShareTarget();
-        initShareModalAndBookmarklet();
-        handleIncomingSharedData();
-    </script>
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.style.display = 'none';
+    });
+
+    // DOM 요소
+    const urlInput = document.getElementById('urlInput');
+    const fetchBtn = document.getElementById('fetchBtn');
+    const pasteZone = document.getElementById('pasteZone');
+    const outputBox = document.getElementById('outputBox');
+    const statusText = document.getElementById('statusText');
+    const charCount = document.getElementById('charCount');
+    const clearBtn = document.getElementById('clearBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const downloadMdBtn = document.getElementById('downloadMdBtn');
+    const downloadTxtBtn = document.getElementById('downloadTxtBtn');
+    const tabBtns = document.querySelectorAll('.tab-btn');
+
+    let currentFormat = 'md';
+    let cachedMd = '';
+    let cachedTxt = '';
+    let sharedMeta = { title: '', url: '' };
+
+    function setStatus(msg, type = '') {
+      statusText.textContent = msg;
+      statusText.className = type ? `status-${type}` : '';
+    }
+
+    // HTML -> Markdown 변환기
+    function htmlToMarkdown(htmlString) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(htmlString, 'text/html');
+
+      // 불필요한 요소 제거
+      doc.querySelectorAll('script, style, noscript, iframe, nav, footer, aside, button, input').forEach((el) => el.remove());
+
+      const root = doc.querySelector('article, main, [role="main"]') || doc.body;
+
+      function walk(node) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          return node.textContent.replace(/\s+/g, ' ');
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE) return '';
+
+        const tag = node.tagName.toLowerCase();
+        const children = Array.from(node.childNodes).map(walk).join('');
+
+        switch (tag) {
+          case 'h1': return `\n# ${children.trim()}\n\n`;
+          case 'h2': return `\n## ${children.trim()}\n\n`;
+          case 'h3': return `\n### ${children.trim()}\n\n`;
+          case 'h4': return `\n#### ${children.trim()}\n\n`;
+          case 'p':
+          case 'div':
+          case 'section': {
+            const trimmed = children.trim();
+            return trimmed ? `\n${trimmed}\n` : '';
+          }
+          case 'br': return '\n';
+          case 'hr': return '\n---\n';
+          case 'strong':
+          case 'b': return children.trim() ? `**${children.trim()}**` : '';
+          case 'em':
+          case 'i': return children.trim() ? `*${children.trim()}*` : '';
+          case 'code': return node.parentElement?.tagName.toLowerCase() === 'pre' ? children : `\`${children.trim()}\``;
+          case 'pre': return `\n\`\`\`\n${node.textContent.trim()}\n\`\`\`\n\n`;
+          case 'blockquote': return `\n> ${children.trim().replace(/\n+/g, '\n> ')}\n\n`;
+          case 'a': {
+            const href = node.getAttribute('href');
+            const label = children.trim() || href;
+            if (!href || href.startsWith('javascript:')) return label;
+            return `[${label}](${href})`;
+          }
+          case 'ul':
+          case 'ol': return `\n${children}\n`;
+          case 'li': {
+            const parentTag = node.parentElement?.tagName.toLowerCase();
+            const prefix = parentTag === 'ol' ? '1. ' : '- ';
+            return `${prefix}${children.trim()}\n`;
+          }
+          case 'table': {
+            const rows = Array.from(node.querySelectorAll('tr'));
+            if (!rows.length) return '';
+            const mdRows = rows.map((tr, idx) => {
+              const cells = Array.from(tr.querySelectorAll('th, td')).map((c) => c.textContent.trim().replace(/\s+/g, ' '));
+              const line = `| ${cells.join(' | ')} |`;
+              if (idx === 0) {
+                const sep = `| ${cells.map(() => '---').join(' | ')} |`;
+                return `${line}\n${sep}`;
+              }
+              return line;
+            });
+            return `\n${mdRows.join('\n')}\n\n`;
+          }
+          default:
+            return children;
+        }
+      }
+
+      let md = walk(root)
+        .replace(/[ \t]+\n/g, '\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+
+      const headerParts = [];
+      if (sharedMeta.title) headerParts.push(`# ${sharedMeta.title}`);
+      if (sharedMeta.url) headerParts.push(`> 출처: ${sharedMeta.url}`);
+
+      if (headerParts.length && !md.startsWith(`# ${sharedMeta.title}`)) {
+        md = `${headerParts.join('\n')}\n\n${md}`;
+      }
+      return md;
+    }
+
+    function markdownToPlainText(md) {
+      return md
+        .replace(/^#{1,6}\s+/gm, '')
+        .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
+        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1 ($2)')
+        .replace(/(\*\*|__)(.*?)\1/g, '$2')
+        .replace(/(\*|_)(.*?)\1/g, '$2')
+        .replace(/`{1,3}([^`]+)`{1,3}/g, '$1')
+        .replace(/^>\s?/gm, '')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+    }
+
+    function updateOutputFromHtml(html) {
+      cachedMd = htmlToMarkdown(html);
+      cachedTxt = markdownToPlainText(cachedMd);
+      renderOutput();
+    }
+
+    function renderOutput() {
+      const value = currentFormat === 'md' ? cachedMd : cachedTxt;
+      outputBox.value = value;
+      charCount.textContent = `${value.length.toLocaleString()}자`;
+    }
+
+    // 붙여넣기 및 입력 감지
+    pasteZone.addEventListener('input', () => {
+      updateOutputFromHtml(pasteZone.innerHTML);
+      setStatus('본문 변환 완료', 'ok');
+    });
+
+    // URL 본문 가져오기 (공개 CORS 프록시 순차 시도)
+    async function fetchFromUrl(targetUrl) {
+      if (!targetUrl) return;
+      sharedMeta.url = targetUrl;
+      setStatus('웹페이지 가져오는 중...', '');
+
+      const proxies = [
+        (u) => `https://api.allorigins.win/get?url=${encodeURIComponent(u)}`,
+        (u) => `https://corsproxy.io/?${encodeURIComponent(u)}`
+      ];
+
+      for (const makeProxyUrl of proxies) {
+        try {
+          const res = await fetch(makeProxyUrl(targetUrl));
+          if (!res.ok) continue;
+
+          const contentType = res.headers.get('content-type') || '';
+          let html = '';
+          if (contentType.includes('application/json')) {
+            const data = await res.json();
+            html = data.contents || '';
+          } else {
+            html = await res.text();
+          }
+
+          if (html && html.length > 100) {
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            if (!sharedMeta.title && doc.title) {
+              sharedMeta.title = doc.title.trim();
+            }
+            pasteZone.innerHTML = '';
+            updateOutputFromHtml(html);
+            setStatus('URL 본문 변환 완료', 'ok');
+            return;
+          }
+        } catch (err) {
+          // 다음 프록시 시도
+        }
+      }
+
+      // 차단 사이트 안내
+      updateOutputFromHtml(`<p>해당 사이트는 보안 정책(CORS/로그인)으로 자동 추출이 제한되어 있습니다. 브라우저에서 본문을 드래그 복사한 뒤 왼쪽 입력창에 붙여넣어 주세요.</p>`);
+      setStatus('자동 추출 차단됨 — 본문을 복사해 붙여넣어 주세요', 'warn');
+    }
+
+    fetchBtn.addEventListener('click', () => {
+      const val = urlInput.value.trim();
+      if (val) fetchFromUrl(val);
+    });
+
+    // Web Share Target / 쿼리 파라미터 수신 처리
+    function handleIncomingShare() {
+      const params = new URLSearchParams(window.location.search);
+      const title = params.get('title') || '';
+      const text = params.get('text') || '';
+      const url = params.get('url') || '';
+
+      if (!title && !text && !url) return;
+
+      sharedMeta.title = title.trim();
+
+      // Android Chrome 등은 공유 시 url 파라미터 대신 text 안에 URL을 섞어서 보냄
+      let extractedUrl = url.trim();
+      if (!extractedUrl && text) {
+        const match = text.match(/https?:\/\/[^\s]+/);
+        if (match) extractedUrl = match[0];
+      }
+
+      if (extractedUrl) {
+        urlInput.value = extractedUrl;
+        fetchFromUrl(extractedUrl);
+      } else if (text) {
+        pasteZone.textContent = text;
+        updateOutputFromHtml(`<p>${text.replace(/\n/g, '</p><p>')}</p>`);
+        setStatus('공유된 텍스트 변환 완료', 'ok');
+      }
+    }
+
+    // 탭 전환
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        tabBtns.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFormat = btn.dataset.format;
+        renderOutput();
+      });
+    });
+
+    // 복사 및 다운로드
+    copyBtn.addEventListener('click', async () => {
+      if (!outputBox.value) return;
+      await navigator.clipboard.writeText(outputBox.value);
+      setStatus('클립보드에 복사되었습니다', 'ok');
+    });
+
+    function downloadFile(ext) {
+      const content = ext === 'md' ? cachedMd : cachedTxt;
+      if (!content) return;
+      const safeTitle = (sharedMeta.title || 'web2md-export')
+        .replace(/[\\/:*?"<>|]/g, '')
+        .slice(0, 40)
+        .trim() || 'web2md-export';
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${safeTitle}.${ext}`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    downloadMdBtn.addEventListener('click', () => downloadFile('md'));
+    downloadTxtBtn.addEventListener('click', () => downloadFile('txt'));
+
+    clearBtn.addEventListener('click', () => {
+      urlInput.value = '';
+      pasteZone.innerHTML = '';
+      cachedMd = '';
+      cachedTxt = '';
+      sharedMeta = { title: '', url: '' };
+      renderOutput();
+      setStatus('초기화됨');
+      window.history.replaceState({}, '', window.location.pathname);
+    });
+
+    // 초기 실행 시 공유 데이터 확인
+    handleIncomingShare();
+  </script>
 </body>
 </html>
